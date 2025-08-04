@@ -28,7 +28,7 @@ class CiliumMCPServer {
           resources: {},
           tools: {},
         },
-      }
+      },
     );
 
     this.setupHandlers();
@@ -72,26 +72,32 @@ class CiliumMCPServer {
       };
     });
 
-    this.server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
-      const { uri } = request.params;
+    this.server.setRequestHandler(
+      ReadResourceRequestSchema,
+      async (request) => {
+        const { uri } = request.params;
 
-      if (!uri.startsWith("cilium://")) {
-        throw new McpError(ErrorCode.InvalidRequest, `Unsupported URI: ${uri}`);
-      }
+        if (!uri.startsWith("cilium://")) {
+          throw new McpError(
+            ErrorCode.InvalidRequest,
+            `Unsupported URI: ${uri}`,
+          );
+        }
 
-      const path = uri.replace("cilium://docs/", "");
-      const content = await this.fetchDocumentationContent(path);
+        const path = uri.replace("cilium://docs/", "");
+        const content = await this.fetchDocumentationContent(path);
 
-      return {
-        contents: [
-          {
-            uri,
-            mimeType: "text/plain",
-            text: content,
-          },
-        ],
-      };
-    });
+        return {
+          contents: [
+            {
+              uri,
+              mimeType: "text/plain",
+              text: content,
+            },
+          ],
+        };
+      },
+    );
 
     this.server.setRequestHandler(ListToolsRequestSchema, async () => {
       return {
@@ -108,7 +114,14 @@ class CiliumMCPServer {
                 },
                 section: {
                   type: "string",
-                  enum: ["all", "installation", "networking", "security", "observability", "troubleshooting"],
+                  enum: [
+                    "all",
+                    "installation",
+                    "networking",
+                    "security",
+                    "observability",
+                    "troubleshooting",
+                  ],
                   description: "Specific section to search in",
                   default: "all",
                 },
@@ -118,13 +131,20 @@ class CiliumMCPServer {
           },
           {
             name: "get_cilium_examples",
-            description: "Get configuration examples for specific Cilium features",
+            description:
+              "Get configuration examples for specific Cilium features",
             inputSchema: {
               type: "object",
               properties: {
                 feature: {
                   type: "string",
-                  enum: ["network-policy", "ingress", "service-mesh", "cluster-mesh", "bgp"],
+                  enum: [
+                    "network-policy",
+                    "ingress",
+                    "service-mesh",
+                    "cluster-mesh",
+                    "bgp",
+                  ],
                   description: "Cilium feature to get examples for",
                 },
               },
@@ -154,22 +174,49 @@ class CiliumMCPServer {
 
       switch (name) {
         case "search_cilium_docs": {
-          if (!args || typeof args !== "object" || typeof (args as any).query !== "string") {
-            throw new McpError(ErrorCode.InvalidRequest, "Missing or invalid arguments for search_cilium_docs");
+          if (
+            !args ||
+            typeof args !== "object" ||
+            typeof (args as any).query !== "string"
+          ) {
+            throw new McpError(
+              ErrorCode.InvalidRequest,
+              "Missing or invalid arguments for search_cilium_docs",
+            );
           }
-          const { query, section } = args as { query: string; section?: string };
-          return await this.searchDocs(query, typeof section === "string" ? section : "all");
+          const { query, section } = args as {
+            query: string;
+            section?: string;
+          };
+          return await this.searchDocs(
+            query,
+            typeof section === "string" ? section : "all",
+          );
         }
         case "get_cilium_examples": {
-          if (!args || typeof args !== "object" || typeof (args as any).feature !== "string") {
-            throw new McpError(ErrorCode.InvalidRequest, "Missing or invalid arguments for get_cilium_examples");
+          if (
+            !args ||
+            typeof args !== "object" ||
+            typeof (args as any).feature !== "string"
+          ) {
+            throw new McpError(
+              ErrorCode.InvalidRequest,
+              "Missing or invalid arguments for get_cilium_examples",
+            );
           }
           const { feature } = args as { feature: string };
           return await this.getExamples(feature);
         }
         case "get_cilium_troubleshooting": {
-          if (!args || typeof args !== "object" || typeof (args as any).issue !== "string") {
-            throw new McpError(ErrorCode.InvalidRequest, "Missing or invalid arguments for get_cilium_troubleshooting");
+          if (
+            !args ||
+            typeof args !== "object" ||
+            typeof (args as any).issue !== "string"
+          ) {
+            throw new McpError(
+              ErrorCode.InvalidRequest,
+              "Missing or invalid arguments for get_cilium_troubleshooting",
+            );
           }
           const { issue } = args as { issue: string };
           return await this.getTroubleshooting(issue);
@@ -185,11 +232,12 @@ class CiliumMCPServer {
       const url = this.getDocUrl(path);
       const response = await axios.get(url);
       const $ = cheerio.load(response.data);
-      
+
       // Extract main content, removing navigation and sidebar elements
-      $('nav, .sidebar, .toctree-wrapper, .headerlink').remove();
-      const content = $('.document .body, main, .content').text() || $('body').text();
-      
+      $("nav, .sidebar, .toctree-wrapper, .headerlink").remove();
+      const content =
+        $(".document .body, main, .content").text() || $("body").text();
+
       return content.trim();
     } catch (error) {
       let errorMessage = "Unknown error";
@@ -198,7 +246,7 @@ class CiliumMCPServer {
       }
       throw new McpError(
         ErrorCode.InternalError,
-        `Failed to fetch documentation: ${errorMessage}`
+        `Failed to fetch documentation: ${errorMessage}`,
       );
     }
   }
@@ -220,7 +268,7 @@ class CiliumMCPServer {
       // In a real implementation, you'd want to implement proper search
       // For now, we'll fetch relevant pages based on the query
       const searchResults = await this.performSearch(query, section);
-      
+
       return {
         content: [
           {
@@ -234,7 +282,10 @@ class CiliumMCPServer {
       if (error && typeof error === "object" && "message" in error) {
         errorMessage = (error as { message: string }).message;
       }
-      throw new McpError(ErrorCode.InternalError, `Search failed: ${errorMessage}`);
+      throw new McpError(
+        ErrorCode.InternalError,
+        `Search failed: ${errorMessage}`,
+      );
     }
   }
 
@@ -259,7 +310,7 @@ spec:
       - port: "80"
         protocol: TCP
       `,
-      "ingress": `
+      ingress: `
 # Example Cilium Ingress
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -304,7 +355,9 @@ spec:
       content: [
         {
           type: "text",
-          text: examples[feature] || `No examples available for feature: ${feature}`,
+          text:
+            examples[feature] ||
+            `No examples available for feature: ${feature}`,
         },
       ],
     };
@@ -347,21 +400,36 @@ https://docs.cilium.io/en/v1.17/troubleshooting/
   private async performSearch(query: string, section: string): Promise<string> {
     // Simplified search implementation
     // In a real implementation, you'd want to index the documentation
-    const searchTerms = query.toLowerCase().split(' ');
-    let results = `Found documentation sections related to: ${searchTerms.join(', ')}\n\n`;
-    
-    if (searchTerms.some(term => ['install', 'installation', 'setup'].includes(term))) {
-      results += "- Installation Guide: https://docs.cilium.io/en/v1.17/installation/\n";
+    const searchTerms = query.toLowerCase().split(" ");
+    let results = `Found documentation sections related to: ${searchTerms.join(", ")}\n\n`;
+
+    if (
+      searchTerms.some((term) =>
+        ["install", "installation", "setup"].includes(term),
+      )
+    ) {
+      results +=
+        "- Installation Guide: https://docs.cilium.io/en/v1.17/installation/\n";
     }
-    
-    if (searchTerms.some(term => ['network', 'networking', 'policy'].includes(term))) {
-      results += "- Network Policies: https://docs.cilium.io/en/v1.17/security/policy/\n";
+
+    if (
+      searchTerms.some((term) =>
+        ["network", "networking", "policy"].includes(term),
+      )
+    ) {
+      results +=
+        "- Network Policies: https://docs.cilium.io/en/v1.17/security/policy/\n";
     }
-    
-    if (searchTerms.some(term => ['security', 'policy', 'ingress', 'egress'].includes(term))) {
-      results += "- Security Concepts: https://docs.cilium.io/en/v1.17/security/\n";
+
+    if (
+      searchTerms.some((term) =>
+        ["security", "policy", "ingress", "egress"].includes(term),
+      )
+    ) {
+      results +=
+        "- Security Concepts: https://docs.cilium.io/en/v1.17/security/\n";
     }
-    
+
     return results;
   }
 
